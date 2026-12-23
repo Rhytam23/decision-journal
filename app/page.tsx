@@ -8,22 +8,28 @@ import { EmptyState }   from '@/components/ui/EmptyState'
 import { Button }       from '@/components/ui/Button'
 import { getDecisions } from '@/lib/decisions'
 import { useAuth }      from '@/components/layout/AuthContext'
+import { LoadError } from '@/components/ui/LoadError'
+import { errorMessage } from '@/lib/errors'
 import type { Decision } from '@/lib/types'
 
 export default function Page() {
   const { user } = useAuth()
   const [decisions, setDecisions] = useState<Decision[]>([])
   const [loading, setLoading]     = useState(true)
+  const [error, setError]         = useState<string | null>(null)
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false)
-      return
-    }
+    if (!user) return
     let active = true
     getDecisions().then(data => {
       if (active) {
         setDecisions(data)
+        setLoading(false)
+      }
+    }).catch(err => {
+      if (active) {
+        console.error('getDecisions error:', err)
+        setError(errorMessage(err, 'Something went wrong.'))
         setLoading(false)
       }
     })
@@ -35,7 +41,7 @@ export default function Page() {
   const active   = decisions.filter(d => d.status === 'active' && (d.expectedOutcomeDate ?? '9999') >= today)
   const resolved = decisions.filter(d => d.status === 'resolved')
 
-  if (loading) {
+  if (user && loading) {
     return (
       <div className="min-h-screen bg-app-bg flex items-center justify-center">
         <span className="w-8 h-8 border-4 border-gold border-t-transparent rounded-full animate-spin" />
@@ -223,6 +229,15 @@ export default function Page() {
           </div>
         </footer>
 
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-app-bg">
+        <Nav />
+        <LoadError message={error} />
       </div>
     )
   }
