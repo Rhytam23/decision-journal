@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { auth } from '@/lib/firebase'
+import { errorMessage } from '@/lib/errors'
 import { isSignInWithEmailLink, signInWithEmailLink } from 'firebase/auth'
 
 export default function AuthCallbackPage() {
@@ -26,9 +27,9 @@ export default function AuthCallbackPage() {
           window.localStorage.removeItem('emailForSignIn')
           router.push('/')
           router.refresh()
-        } catch (err: any) {
+        } catch (err) {
           console.error('Firebase sign in link error:', err)
-          setError(err.message || 'Failed to complete sign in link authentication.')
+          setError(errorMessage(err, 'Could not complete sign-in. Request a new link and try again.'))
         }
       } else {
         router.push('/auth/login')

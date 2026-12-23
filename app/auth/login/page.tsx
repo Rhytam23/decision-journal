@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { auth } from '@/lib/firebase'
+import { errorMessage } from '@/lib/errors'
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -40,8 +41,8 @@ export default function LoginPage() {
         await sendSignInLinkToEmail(auth, email.trim(), actionCodeSettings)
         window.localStorage.setItem('emailForSignIn', email.trim())
         setMessage({ type: 'success', text: `Check ${email} for a sign-in link.` })
-      } catch (error: any) {
-        setMessage({ type: 'error', text: error.message || 'Failed to send sign-in link' })
+      } catch (error) {
+        setMessage({ type: 'error', text: errorMessage(error, 'Could not send the sign-in link. Try again.') })
       }
     })
   }
@@ -66,8 +67,8 @@ export default function LoginPage() {
           router.push('/')
           router.refresh()
         }
-      } catch (error: any) {
-        setMessage({ type: 'error', text: error.message || 'Authentication failed' })
+      } catch (error) {
+        setMessage({ type: 'error', text: errorMessage(error, 'Could not sign in. Try again.') })
       }
     })
   }
@@ -90,13 +91,23 @@ export default function LoginPage() {
         </div>
 
         {/* Form card */}
-        <div className="bg-app-surface border border-border rounded-2xl p-6 flex flex-col gap-5">
+        <form
+          onSubmit={e => {
+            e.preventDefault()
+            if (mode === 'magic-link') handleMagicLink()
+            else handlePassword()
+          }}
+          noValidate
+          className="bg-app-surface border border-border rounded-2xl p-6 flex flex-col gap-5"
+        >
 
           {/* Mode toggle */}
           <div className="flex rounded-xl border border-border p-1 gap-1">
             {([['magic-link', 'Email link'], ['password', 'Password']] as [Mode, string][]).map(([m, label]) => (
               <button
                 key={m}
+                type="button"
+                aria-pressed={mode === m}
                 onClick={() => { setMode(m); clearMessage() }}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   mode === m
@@ -143,7 +154,7 @@ export default function LoginPage() {
           )}
 
           <Button
-            onClick={mode === 'magic-link' ? handleMagicLink : handlePassword}
+            type="submit"
             loading={isPending}
             className="w-full"
             size="lg"
@@ -158,13 +169,14 @@ export default function LoginPage() {
 
           {mode === 'password' && (
             <button
+              type="button"
               onClick={() => { setIsSignUp(s => !s); clearMessage() }}
               className="text-xs text-ink-muted hover:text-ink-primary transition-colors text-center cursor-pointer"
             >
               {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
             </button>
           )}
-        </div>
+        </form>
 
         <p className="text-center text-xs text-ink-muted mt-6 leading-relaxed">
           Your decisions are private and only visible to you.

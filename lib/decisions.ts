@@ -18,6 +18,7 @@ import {
   serverTimestamp,
   type DocumentData
 } from 'firebase/firestore'
+import { errorMessage } from '@/lib/errors'
 import { calculateDQS } from '@/lib/scoring'
 import type { Decision, WizardFormData, ReviewFormData, Assumption, DecisionStatus } from '@/lib/types'
 
@@ -57,7 +58,7 @@ function docToDecision(id: string, data: DocumentData): Decision {
     status:                 (data.status || 'active') as DecisionStatus,
     createdAt:              data.createdAt ? new Date(data.createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
     updatedAt:              data.updatedAt ? new Date(data.updatedAt.seconds * 1000).toISOString() : new Date().toISOString(),
-    assumptions:            (data.assumptions || []).map((a: any, idx: number) => ({
+    assumptions:            (data.assumptions || []).map((a: Partial<Assumption>, idx: number) => ({
       id:         a.id || String(idx),
       decisionId: id,
       text:       a.text || '',
@@ -75,19 +76,15 @@ export async function getDecisions(): Promise<Decision[]> {
   const currentUser = auth.currentUser
   if (!currentUser) return []
 
-  try {
-    const q = query(
-      collection(db, 'decisions'),
-      where('userId', '==', currentUser.uid),
-      orderBy('createdAt', 'desc')
-    )
+  // Errors reach the caller: an empty list here would look like a lost journal.
+  const q = query(
+    collection(db, 'decisions'),
+    where('userId', '==', currentUser.uid),
+    orderBy('createdAt', 'desc')
+  )
 
-    const snap = await getDocs(q)
-    return snap.docs.map(doc => docToDecision(doc.id, doc.data()))
-  } catch (error) {
-    console.error('getDecisions error:', error)
-    return []
-  }
+  const snap = await getDocs(q)
+  return snap.docs.map(doc => docToDecision(doc.id, doc.data()))
 }
 
 // ============================================================
@@ -154,9 +151,9 @@ export async function createDecision(data: WizardFormData): Promise<{ id: string
     })
 
     return { id: docRef.id }
-  } catch (error: any) {
+  } catch (error) {
     console.error('createDecision error:', error)
-    return { error: error.message || 'Failed to create decision' }
+    return { error: errorMessage(error, 'Failed to create decision. Try again.') }
   }
 }
 
@@ -215,9 +212,9 @@ export async function saveReview(
     })
 
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     console.error('saveReview error:', error)
-    return { error: error.message || 'Failed to save review' }
+    return { error: errorMessage(error, 'Failed to save review. Try again.') }
   }
 }
 
@@ -237,8 +234,8 @@ export async function deleteDecision(id: string): Promise<{ success: boolean; er
 
     await deleteDoc(docRef)
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     console.error('deleteDecision error:', error)
-    return { success: false, error: error.message }
+    return { success: false, error: errorMessage(error, 'Failed to delete decision. Try again.') }
   }
 }

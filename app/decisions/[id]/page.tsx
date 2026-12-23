@@ -24,6 +24,7 @@ export default function DecisionDetailPage() {
   const [decision, setDecision] = useState<Decision | null>(null)
   const [loading, setLoading]   = useState(true)
   const [isPending, startTransition] = useTransition()
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user || !id) return
@@ -39,13 +40,14 @@ export default function DecisionDetailPage() {
 
   function handleDelete() {
     if (!confirm('Are you sure you want to delete this decision? This cannot be undone.')) return
+    setDeleteError(null)
     startTransition(async () => {
       const result = await deleteDecision(id)
       if (result.success) {
         router.push('/')
         router.refresh()
       } else {
-        alert(result.error || 'Failed to delete decision')
+        setDeleteError(result.error || 'Failed to delete decision. Try again.')
       }
     })
   }
@@ -335,6 +337,9 @@ export default function DecisionDetailPage() {
               >
                 Delete this decision
               </Button>
+              {deleteError && (
+                <p role="alert" className="text-sm text-signal-red mt-3">{deleteError}</p>
+              )}
             </div>
 
           </div>

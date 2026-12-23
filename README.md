@@ -72,18 +72,17 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ### 📖 Project Understanding (Future Reference)
 
 
-A Next.js app scaffolded from `create-next-app` with Firebase added as a dependency. The name
-suggests a personal tool for logging decisions and reviewing outcomes later, but the codebase is
-still close to the default template — the actual journaling feature set isn't built out yet.
+A personal journal for decisions. You record what you decided, what you expect to happen and how
+sure you are. Later you review the real outcome, and the Insights page shows how well your
+confidence matches reality.
 
-**Stack:** Next.js 16 + React 19 + Firebase (auth/storage ready, not yet wired into a real
-journaling UI).
-**Status:** early-stage scaffold, not a finished product.
+**Stack:** Next.js 16 + React 19 + Firebase (Authentication and Firestore, used from the browser).
+**Status:** working app; needs your own Firebase project.
 
 ### 🎯 Where This Can Be Used
 
 
-- Personal productivity tool once the journaling flow is actually built on top of the scaffold.
+- Personal productivity tool for learning from past decisions.
 - A quick-start base for any Next.js + Firebase project, since auth/storage plumbing is a
   natural next step here.
 - **Hackathons:** decent fit as a starting point — a "reflective journaling" or "decision
@@ -109,7 +108,16 @@ journaling UI).
 ### Getting Started
 
 
-First, run the development server:
+Create a Firebase project with Authentication (email/password and email link) and Firestore, then add its settings:
+
+```bash
+npm install
+cp .env.example .env.local   # fill in the values; the app cannot build without them
+```
+
+Publish the rules in `firestore.rules` (Firebase console > Firestore > Rules). They stop users from reading each other's decisions.
+
+Then run the development server:
 
 ```bash
 npm run dev

@@ -6,6 +6,8 @@ import { InsightsView } from '@/components/insights/InsightsView'
 import { getDecisions } from '@/lib/decisions'
 import { buildInsightsData } from '@/lib/scoring'
 import { useAuth }      from '@/components/layout/AuthContext'
+import { LoadError } from '@/components/ui/LoadError'
+import { errorMessage } from '@/lib/errors'
 import type { InsightsData } from '@/lib/types'
 
 const INITIAL_INSIGHTS: InsightsData = {
@@ -25,6 +27,7 @@ export default function InsightsPage() {
   const { user } = useAuth()
   const [data, setData]       = useState<InsightsData>(INITIAL_INSIGHTS)
   const [loading, setLoading] = useState(true)
+  const [error, setError]     = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -32,6 +35,12 @@ export default function InsightsPage() {
     getDecisions().then(decisions => {
       if (active) {
         setData(buildInsightsData(decisions))
+        setLoading(false)
+      }
+    }).catch(err => {
+      if (active) {
+        console.error('getDecisions error:', err)
+        setError(errorMessage(err, 'Something went wrong.'))
         setLoading(false)
       }
     })
@@ -53,7 +62,7 @@ export default function InsightsPage() {
     <div className="min-h-screen bg-app-bg">
       <Nav />
       <div className="animate-fade-in">
-        <InsightsView data={data} />
+        {error ? <LoadError message={error} /> : <InsightsView data={data} />}
       </div>
     </div>
   )
